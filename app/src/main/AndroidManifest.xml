@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Needed for the OpenRouter "smart parser" fallback (see commands/llm/). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!--
+        Needed for voice input (see voice/VoiceInputListener.kt). This is a
+        "dangerous" permission, so declaring it here is only half the
+        story - MainActivity also has to ask you for it at runtime the
+        first time you tap the mic button.
+    -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!--
+        Needed for WakeWordService (the "always listening" hands-free
+        mode, voice/WakeWordService.kt). FOREGROUND_SERVICE is required
+        for any foreground service since Android 9; the _MICROPHONE
+        variant is a newer, more specific permission Android 14+ requires
+        in addition, since the service's whole job is using the mic in
+        the background. POST_NOTIFICATIONS is what lets the service's
+        required "I'm listening" notification actually show on Android
+        13+ - without it the service still runs, you just wouldn't see
+        the notification telling you so.
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!--
+        Lets MainActivity ask Android's own Doze/App Standby system to
+        stop background-killing R1 - the single most common reason a
+        background service stops working the moment you switch to
+        another app. This only grants the *permission to ask*; the user
+        still sees and answers a system dialog (see
+        ensureBatteryOptimizationExemption() in MainActivity.kt).
+    -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!--
+        Android 11+ hides installed-app info from apps by default (package
+        visibility). Since AppLauncher looks up these specific apps by
+        package name, we have to declare them here or
+        getLaunchIntentForPackage() silently returns null even when the
+        app is installed. Add a line here whenever a new app is added to
+        AppLauncher's map.
+    -->
+    <queries>
+        <package android:name="com.spotify.music" />
+        <package android:name="com.android.chrome" />
+        <package android:name="com.whatsapp" />
+        <package android:name="com.google.android.youtube" />
+        <package android:name="com.facebook.katana" />
+        <package android:name="com.instagram.android" />
+
+        <!--
+            Same package-visibility restriction applies to *services*, not
+            just apps - without this, SpeechRecognizer.isRecognitionAvailable()
+            and createSpeechRecognizer() can silently fail to find the
+            on-device speech engine on Android 11+.
+        -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.R2">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            R1's accessibility service. Declaring it here does NOT turn it
+            on - Android requires the user to manually enable it in
+            Settings -> Accessibility -> Installed apps -> R1. See
+            R1AccessibilityService.kt for why.
+        -->
+        <service
+            android:name=".accessibility.R1AccessibilityService"
+            android:exported="true"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+
+        <!--
+            The hands-free "always listening" service. Not started
+            automatically - MainActivity starts/stops it when you tap the
+            listening toggle, and only after you've granted microphone
+            (and, on Android 13+, notification) permission.
+
+            stopWithTask="false" is what keeps it running if you swipe R1
+            away from the Recents list - without it, Android treats
+            clearing the task as "the user is done with this app" and
+            kills the service along with it, which defeats the entire
+            point of "always" listening.
+        -->
+        <service
+            android:name=".voice.WakeWordService"
+            android:exported="false"
+            android:foregroundServiceType="microphone"
+            android:stopWithTask="false" />
+
+    </application>
+
+</manifest>

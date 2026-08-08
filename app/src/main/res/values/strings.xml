@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">R1</string>
+    <string name="command_hint">Type a command, e.g. \"open spotify\"</string>
+    <string name="run_button">Run</string>
+    <string name="mic_button">Mic</string>
+    <string name="start_always_listening">Start Always Listening</string>
+    <string name="stop_always_listening">Stop Always Listening</string>
+    <string name="output_placeholder">R1 is ready. Try: "open spotify", "play shape of you on youtube", "open facebook reels", "turn on flashlight", "close spotify", or tap Mic and speak</string>
+    <string name="accessibility_service_description">Lets R1 eventually simulate taps/gestures (e.g. to close apps) and read on-screen content. Not required for opening apps. You control this: enable or disable it any time here in Accessibility settings.</string>
+
+    <string name="fix_mic_permission">Grant microphone permission</string>
+    <string name="fix_notification_permission">Grant notification permission</string>
+    <string name="fix_battery_exemption">Allow background listening (battery)</string>
+    <string name="fix_accessibility">Enable Accessibility Service</string>
+</resources>
